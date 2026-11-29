@@ -4,6 +4,8 @@ import matplotlib.pyplot as plt
 import matplotlib as mpl
 from  matplotlib.patches import Arc
 from scipy.stats import norm
+from pathlib import Path
+
 arrow = u'$\u2191$'
 
 def landmark_range_bearing_model(robot_pose, landmark, sigma):
@@ -171,43 +173,110 @@ def plot_landmarks(landmarks, robot_pose, z, p_z, max_range=6.0, fov=math.pi/4):
 
 
 def main():
-    ##############################
-    ### Landmark model example ###
-    ##############################
-
-    # robot pose
-    robot_pose = np.array([3., 4., -math.pi/2])  # [x, y, theta] in map coordinates
-    # landmarks position in the map
-    landmark_real = np.array([5,2])
-    n_samples=1000
-
-    sigma=(0.1,0.001)
-
-    robot_pose_estimated=np.zeros((n_samples,3))
-
-    z=landmark_model_sample_range_bearing(robot_pose,landmark_real,sigma)
-
-    for i in range(n_samples):
-        robot_pose_estimated[i,:]=landmark_model_sample_pose(z,landmark_real,sigma)
-        # plot robot pose
-        rotated_marker = mpl.markers.MarkerStyle(marker=arrow)
-        rotated_marker._transform = rotated_marker.get_transform().rotate_deg(math.degrees(robot_pose_estimated[i,2])-90)
-        plt.scatter(robot_pose_estimated[i,0], robot_pose_estimated[i,1], marker=rotated_marker, s=80, facecolors='none', edgecolors='b')
-    
-    # plot real pose
-    rotated_marker = mpl.markers.MarkerStyle(marker=arrow)
-    rotated_marker._transform = rotated_marker.get_transform().rotate_deg(math.degrees(robot_pose[2])-90)
-    plt.scatter(robot_pose[0], robot_pose[1], marker=rotated_marker, s=140, facecolors='none', edgecolors='r')
-
-    plt.xlabel("x-position [m]")
-    plt.ylabel("y-position [m]")
-    plt.title("Landmark Model Pose Sampling")
-    # plt.savefig("landmark_model_sampling.pdf")
-    plt.show()
-    
-
-    
     plt.close('all')
+    np.random.seed(42)
+
+    plt.rcParams.update({
+        "font.family": "serif",
+        "font.serif": ["Times New Roman", "Times", "DejaVu Serif"],
+        "mathtext.fontset": "stix",
+        "axes.labelsize": 8,
+        "xtick.labelsize": 7,
+        "ytick.labelsize": 7,
+        "legend.fontsize": 7
+    })
+
+    # Original experimental parameters
+    robot_pose = np.array([3., 4., -math.pi/2])
+    landmark_real = np.array([5, 2])
+    n_samples = 1000
+    cases = [
+    ("baseline", (0.1, 0.001)),
+    ("high_range", (0.3, 0.001)),
+    ("high_bearing", (0.1, 0.35))
+    ]
+
+    for name, sigma in cases:
+        np.random.seed(42)
+
+        robot_pose_estimated = np.zeros((n_samples, 3))
+
+        # Reference measurement without noise
+        z = landmark_model_sample_range_bearing(
+            robot_pose, landmark_real, (0.0, 0.0))
+
+        # Original sampling loop
+        for i in range(n_samples):
+            robot_pose_estimated[i, :] = landmark_model_sample_pose(
+                z, landmark_real, sigma)
+
+        plt.figure(figsize=(3.35, 3.2))
+
+        # All sampled positions
+        plt.scatter(robot_pose_estimated[:, 0],
+                    robot_pose_estimated[:, 1],
+                    s=5, color='#8ecae6', alpha=0.5,
+                    linewidths=0, label='Sampled poses')
+
+        # Selected orientation arrows
+        for x_ in robot_pose_estimated[::25]:
+            rotated_marker = mpl.markers.MarkerStyle(marker=arrow)
+            rotated_marker._transform = (
+                rotated_marker.get_transform()
+                .rotate_deg(math.degrees(x_[2])-90))
+
+            plt.scatter(x_[0], x_[1], marker=rotated_marker,
+                        s=35, color='#1d4ed8', alpha=0.9,
+                        zorder=4)
+
+        # Nominal range circle
+        gamma = np.linspace(0, 2*np.pi, 360)
+
+        plt.plot(landmark_real[0] + z[0]*np.cos(gamma),
+                landmark_real[1] + z[0]*np.sin(gamma),
+                'k--', linewidth=0.8, label='Nominal range')
+
+        # Landmark
+        plt.scatter(*landmark_real, marker='s',
+                    color='black', s=30, label='Landmark')
+
+        # Reference robot pose
+        rotated_marker = mpl.markers.MarkerStyle(marker=arrow)
+        rotated_marker._transform = (
+            rotated_marker.get_transform()
+            .rotate_deg(math.degrees(robot_pose[2])-90))
+
+        plt.scatter(robot_pose[0], robot_pose[1],
+                    marker=rotated_marker, s=80,
+                    color='#D55E00', label='True pose',
+                    zorder=5)
+
+        plt.xlabel("x [m]")
+        plt.ylabel("y [m]")
+        plt.title(
+            rf"$\sigma_r={sigma[0]}$ m, "
+            rf"$\sigma_\phi={sigma[1]}$ rad",
+            fontsize=9
+        )
+        plt.gca().set_aspect('equal')
+        plt.xlim(1, 9)
+        plt.ylim(-2, 6)
+        plt.grid(alpha=0.2)
+        plt.legend(loc='center',
+                bbox_to_anchor=(0.5, 0.65),
+                fontsize=6, frameon=True)
+        plt.tight_layout()
+
+        output_dir = Path(__file__).resolve().parents[2] / "lab04_data" / "img"
+        output_dir.mkdir(parents=True, exist_ok=True)
+
+        output_dir = Path(__file__).resolve().parents[2] / "lab04_data" / "img"
+        output_dir.mkdir(parents=True, exist_ok=True)
+
+        plt.savefig(output_dir / f"landmark_{name}.pdf")
+        plt.savefig(output_dir / f"landmark_{name}.png", dpi=300)
+
+    plt.show()
 
 if __name__ == "__main__":
     main()

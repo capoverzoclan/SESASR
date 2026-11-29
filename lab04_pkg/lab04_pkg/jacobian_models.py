@@ -56,7 +56,7 @@ def squeeze_sympy_out(func):
     return squeeze_out
 
 
-def velocity_mm_simpy():
+def velocity_mm_simpy(verbose=False):
     """
     Define Jacobian Gt w.r.t state x=[x, y, theta] and Vt w.r.t command u=[v, w]
     """
@@ -81,10 +81,20 @@ def velocity_mm_simpy():
     eval_Vt = squeeze_sympy_out(sympy.lambdify((x, y, theta, v, w, dt), Vt, "numpy"))
     #print("Vt:", Vt)
 
+    if verbose:
+        print("\nMotion model g:")
+        sympy.pprint(gux)
+
+        print("\nState Jacobian G:")
+        sympy.pprint(Gt)
+
+        print("\nInput Jacobian V:")
+        sympy.pprint(Vt)
+
     return eval_gux, eval_Gt, eval_Vt
 
 
-def landmark_sm_simpy():
+def landmark_sm_simpy(verbose=False):
     x, y, theta, mx, my = symbols("x y theta m_x m_y")
 
     hx = Matrix(
@@ -98,6 +108,13 @@ def landmark_sm_simpy():
     Ht = hx.jacobian(Matrix([x, y, theta]))
     eval_Ht = squeeze_sympy_out(sympy.lambdify((x, y, theta, mx, my), Ht, "numpy"))
     # print("Ht:", Ht)
+
+    if verbose:
+        print("\nMeasurement model h:")
+        sympy.pprint(hx)
+
+        print("\nMeasurement Jacobian H:")
+        sympy.pprint(Ht)
 
     return eval_hx, eval_Ht
 
@@ -167,3 +184,8 @@ def landmark_sm_extended_simpy():
     #print("Ht:", Ht)
 
     return eval_hx, eval_Ht
+
+
+if __name__ == "__main__":
+    velocity_mm_simpy(verbose=True)
+    landmark_sm_simpy(verbose=True)
