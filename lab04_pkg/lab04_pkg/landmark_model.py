@@ -262,10 +262,10 @@ def main():
         plt.xlim(1, 9)
         plt.ylim(-2, 6)
         plt.grid(alpha=0.2)
-        plt.legend(loc='center',
-                bbox_to_anchor=(0.5, 0.65),
-                fontsize=6, frameon=True)
-        plt.tight_layout()
+        plt.legend(loc='upper left',
+                   bbox_to_anchor=(1.02, 1.0),
+                   borderaxespad=0,
+                   fontsize=6, frameon=True)
 
         output_dir = Path(__file__).resolve().parents[2] / "lab04_data" / "img"
         output_dir.mkdir(parents=True, exist_ok=True)
@@ -273,8 +273,9 @@ def main():
         output_dir = Path(__file__).resolve().parents[2] / "lab04_data" / "img"
         output_dir.mkdir(parents=True, exist_ok=True)
 
-        plt.savefig(output_dir / f"landmark_{name}.pdf")
-        plt.savefig(output_dir / f"landmark_{name}.png", dpi=300)
+        plt.savefig(output_dir / f"landmark_{name}.pdf", bbox_inches='tight')
+        plt.savefig(output_dir / f"landmark_{name}.png", dpi=300,
+                    bbox_inches='tight')
 
     plt.show()
 

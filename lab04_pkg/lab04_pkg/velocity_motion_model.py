@@ -3,6 +3,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 from math import cos, sin, degrees
 import matplotlib as mpl
+from matplotlib.lines import Line2D
 from pathlib import Path
 
 arrow = u'$\u2191$'
@@ -84,52 +85,6 @@ def main():
         x_prime11[i,:] = sample_velocity_motion_model(x, u, a11, dt)
         x_prime2[i,:] = sample_velocity_motion_model(x, u, a2, dt)
 
-    plt.figure(figsize=(3.35, 2.8))
-
-    # Initial robot pose
-    rotated_marker = mpl.markers.MarkerStyle(marker=arrow)
-    rotated_marker._transform = rotated_marker.get_transform().rotate_deg(degrees(x[2])-90)
-
-    plt.scatter(x[0], x[1], marker=rotated_marker,
-                s=100, color='black',
-                label='Initial pose', zorder=5)
-
-    # Linear uncertainty
-    plt.scatter(x_prime1[:,0], x_prime1[:,1],
-                s=8, color='#f4a261', alpha=0.28,
-                linewidths=0, marker='o',
-                label='Linear uncertainty')
-
-    for x_ in x_prime1[::25]:
-        rotated_marker = mpl.markers.MarkerStyle(marker=arrow)
-        rotated_marker._transform = rotated_marker.get_transform().rotate_deg(degrees(x_[2])-90)
-        plt.scatter(x_[0], x_[1], marker=rotated_marker,
-                    s=35, color='#bc6c25', alpha=0.9)
-
-    # Angular uncertainty
-    plt.scatter(x_prime11[:,0], x_prime11[:,1],
-                s=10, color='#56B4E9', alpha=0.5,
-                linewidths=0, marker='^',
-                label='Angular uncertainty')
-
-    for x_ in x_prime11[::25]:
-        rotated_marker = mpl.markers.MarkerStyle(marker=arrow)
-        rotated_marker._transform = rotated_marker.get_transform().rotate_deg(degrees(x_[2])-90)
-        plt.scatter(x_[0], x_[1], marker=rotated_marker,
-                    s=35, color='#1d4ed8', alpha=0.9)
-
-    # Combined uncertainty
-    plt.scatter(x_prime2[:,0], x_prime2[:,1],
-                s=8, color='#95d5b2', alpha=0.28,
-                linewidths=0, marker='s',
-                label='Combined uncertainty')
-
-    for x_ in x_prime2[::25]:
-        rotated_marker = mpl.markers.MarkerStyle(marker=arrow)
-        rotated_marker._transform = rotated_marker.get_transform().rotate_deg(degrees(x_[2])-90)
-        plt.scatter(x_[0], x_[1], marker=rotated_marker,
-                    s=35, color='#2d6a4f', alpha=0.9)
-
     # Nominal trajectory without uncertainty
     t = np.linspace(0, dt, 100)
     R = u[0] / u[1]
@@ -137,31 +92,77 @@ def main():
     x_nom = x[0] - R*np.sin(x[2]) + R*np.sin(x[2]+u[1]*t)
     y_nom = x[1] + R*np.cos(x[2]) - R*np.cos(x[2]+u[1]*t)
 
-    plt.plot(x_nom, y_nom, 'k--', linewidth=1,
-             label='Nominal trajectory')
+    sample_groups = [
+        (x_prime1, "Linear uncertainty", "#F4A261", "#A85D00", "o"),
+        (x_prime11, "Angular uncertainty", "#0072B2", "#003F5C", "^"),
+        (x_prime2, "Combined uncertainty", "#A8DDB5", "#4F8F73", "s"),
+    ]
+    all_positions = np.vstack(
+        [x_prime1[:, :2], x_prime11[:, :2], x_prime2[:, :2],
+         np.column_stack((x_nom, y_nom)), np.asarray(x[:2])[None, :]]
+    )
+    x_padding, y_padding = 0.1, 0.08
+    x_limits = (all_positions[:, 0].min() - x_padding,
+                all_positions[:, 0].max() + x_padding)
+    y_limits = (all_positions[:, 1].min() - y_padding,
+                all_positions[:, 1].max() + y_padding)
 
-    plt.scatter(x_nom[-1], y_nom[-1],
-                marker='*', color='black', s=35, zorder=5)
+    fig, axes = plt.subplots(3, 1, figsize=(6.4, 9.5), sharex=True, sharey=True)
+    heading_length = 0.07
 
-    # Figure formatting
-    plt.xlabel("x [m]")
-    plt.ylabel("y [m]")
-    plt.xticks(fontsize=8)
-    plt.yticks(fontsize=8)
-    plt.title("Velocity Motion Model Sampling",
-          fontsize=9, fontweight='normal')
-    plt.axis('equal')
-    plt.grid(alpha=0.2)
-    plt.legend(loc='upper left', fontsize=7,
-            frameon=True, borderpad=0.3)
-    plt.tight_layout()
+    for ax, (samples, title, color, heading_color, marker) in zip(axes, sample_groups):
+        ax.scatter(samples[:, 0], samples[:, 1], s=13, color=color,
+                   alpha=0.58, linewidths=0, marker=marker, zorder=2)
+
+        headings = samples[::50]
+        ax.quiver(headings[:, 0], headings[:, 1],
+                  heading_length * np.cos(headings[:, 2]),
+                  heading_length * np.sin(headings[:, 2]),
+                  angles='xy', scale_units='xy', scale=1, pivot='tail',
+                  color=heading_color, width=0.003, headwidth=4,
+                  headlength=5, zorder=4)
+
+        initial_marker = mpl.markers.MarkerStyle(marker=arrow)
+        initial_marker._transform = initial_marker.get_transform().rotate_deg(
+            degrees(x[2]) - 90
+        )
+        ax.scatter(x[0], x[1], marker=initial_marker, s=90, color='black',
+                   zorder=5)
+        ax.plot(x_nom, y_nom, 'k--', linewidth=1.2, zorder=1)
+        ax.scatter(x_nom[-1], y_nom[-1], marker='*', color='black',
+                   s=55, zorder=5)
+
+        ax.set_title(title, fontsize=10)
+        ax.set_ylabel("y [m]")
+        ax.set_xlim(x_limits)
+        ax.set_ylim(y_limits)
+        ax.set_aspect('equal', adjustable='box')
+        ax.grid(alpha=0.22)
+        ax.tick_params(labelsize=8)
+
+    axes[-1].set_xlabel("x [m]")
+    fig.suptitle("Velocity Motion Model Sampling", fontsize=13, y=0.98)
+    fig.text(0.5, 0.94, "500 samples per condition; arrows show sampled final headings",
+             ha='center', fontsize=8)
+
+    reference_handles = [
+        Line2D([], [], color='black', marker='>', linestyle='None',
+               markersize=8, label='Initial pose'),
+        Line2D([], [], color='black', linestyle='--',
+               label='Nominal trajectory'),
+        Line2D([], [], color='black', marker='*', linestyle='None',
+               markersize=8, label='Nominal final pose'),
+    ]
+    fig.legend(handles=reference_handles, loc='lower center', ncol=3,
+               bbox_to_anchor=(0.5, 0.02), frameon=False, fontsize=8)
+    fig.subplots_adjust(left=0.14, right=0.98, top=0.9, bottom=0.1, hspace=0.18)
 
     output_dir = Path(__file__).resolve().parents[2] / "lab04_data" / "img"
 
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    plt.savefig(output_dir / "task0_motion_sampling.pdf")
-    plt.savefig(output_dir / "task0_motion_sampling.png", dpi=300)
+    fig.savefig(output_dir / "task0_motion_sampling.pdf")
+    fig.savefig(output_dir / "task0_motion_sampling.png", dpi=300)
 
     plt.show()
 
