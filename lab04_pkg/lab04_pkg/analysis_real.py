@@ -33,7 +33,7 @@ def add_map_background():
     )
 
 
-path = BASE_DIR / "lab04_data" / "results_real" / "rosbag2_2026_11_30-12_35_18"
+path = BASE_DIR / "lab04_data" / "results_real" / "rosbag2_2026_11_30-16_06_33"
 
 odom = pd.read_csv(path / "odom.csv")
 ekf = pd.read_csv(path / "ekf.csv")
@@ -64,8 +64,34 @@ y_ekf = ekf["y"].to_numpy()
 x_ekf_ext = ekf_ext["x"].to_numpy()
 y_ekf_ext = ekf_ext["y"].to_numpy()
 
+trajectory_x = np.concatenate((x_odom, x_ekf, x_ekf_ext, x_landmarks))
+trajectory_y = np.concatenate((y_odom, y_ekf, y_ekf_ext, y_landmarks))
+x_margin = 0.25
+y_margin = 0.25
+trajectory_xlim = (
+    trajectory_x.min() - x_margin,
+    trajectory_x.max() + x_margin,
+)
+trajectory_ylim = (
+    trajectory_y.min() - y_margin,
+    trajectory_y.max() + y_margin,
+)
+trajectory_figsize = (
+    12,
+    12 * (trajectory_ylim[1] - trajectory_ylim[0])
+    / (trajectory_xlim[1] - trajectory_xlim[0]),
+)
+
+
+def set_trajectory_view():
+    ax = plt.gca()
+    ax.set_xlim(trajectory_xlim)
+    ax.set_ylim(trajectory_ylim)
+    ax.set_aspect("equal", adjustable="box")
+
+
 #------ Trajectory EKF
-plt.figure(figsize=(8, 8))
+plt.figure(figsize=trajectory_figsize)
 add_map_background()
 
 plt.plot(x_odom, y_odom, color="blue",
@@ -82,7 +108,7 @@ plt.xlabel("X [m]")
 plt.ylabel("Y [m]")
 plt.title("Robot Trajectory Comparison - EKF")
 
-plt.axis("equal")
+set_trajectory_view()
 plt.grid(True)
 plt.legend()
 plt.tight_layout()
@@ -171,13 +197,16 @@ plt.tight_layout()
 save_plot("y_position_comparison_ekf")
 
 #------ Trajectory EKF Extended
-plt.figure(figsize=(8, 8))
+plt.figure(figsize=trajectory_figsize)
 add_map_background()
 
 plt.plot(x_odom, y_odom, color="blue",
          label="Odometry", linewidth=1.5)
 
-plt.plot(x_ekf_ext, y_ekf_ext, color="green",
+plt.plot(x_ekf, y_ekf, color="green",
+         label="EKF", linewidth=1.5)
+
+plt.plot(x_ekf_ext, y_ekf_ext, color="tab:orange",
          label="EKF Extended", linewidth=1.5)
 
 plt.scatter(x_landmarks, y_landmarks,
@@ -186,13 +215,13 @@ plt.scatter(x_landmarks, y_landmarks,
 
 plt.xlabel("X [m]")
 plt.ylabel("Y [m]")
-plt.title("Robot Trajectory Comparison - EKF Extended")
+plt.title("Robot Trajectory Comparison - EKF and EKF Extended")
 
-plt.axis("equal")
+set_trajectory_view()
 plt.grid(True)
 plt.legend()
 plt.tight_layout()
-save_plot("trajectory_comparison_ekf_ext")
+save_plot("trajectory_comparison_ekf_and_ekf_ext")
 
 #------- Orientation vs time EKF Extended
 t_ekf_ext = t_ekf_ext - t0
@@ -202,17 +231,20 @@ plt.figure(figsize=(10, 5))
 plt.plot(t_odom, theta_odom, color="blue",
          label="Odometry", linewidth=1.5)
 
-plt.plot(t_ekf_ext, theta_ekf_ext, color="green",
+plt.plot(t_ekf, theta_ekf, color="green",
          label="EKF", linewidth=1.5)
+
+plt.plot(t_ekf_ext, theta_ekf_ext, color="tab:orange",
+         label="EKF Extended", linewidth=1.5)
 
 plt.xlabel("Time [s]")
 plt.ylabel(r"$\theta$ [rad]")
-plt.title("Robot Orientation Comparison EFK Extended")
+plt.title("Robot Orientation Comparison - EKF and EKF Extended")
 
 plt.grid(True)
 plt.legend()
 plt.tight_layout()
-save_plot("orientation_comparison_ekf_ext")
+save_plot("orientation_comparison_ekf_and_ekf_ext")
 
 #------- X vs t EFK Extended
 plt.figure(figsize=(10, 5))
@@ -220,17 +252,20 @@ plt.figure(figsize=(10, 5))
 plt.plot(t_odom, x_odom, color="blue",
          label="Odometry", linewidth=1.5)
 
-plt.plot(t_ekf_ext, x_ekf_ext, color="green",
+plt.plot(t_ekf, x_ekf, color="green",
          label="EKF", linewidth=1.5)
+
+plt.plot(t_ekf_ext, x_ekf_ext, color="tab:orange",
+         label="EKF Extended", linewidth=1.5)
 
 plt.xlabel("Time [s]")
 plt.ylabel("X [m]")
-plt.title("Robot X Position Comparison EKF Extended")
+plt.title("Robot X Position Comparison - EKF and EKF Extended")
 
 plt.grid(True)
 plt.legend()
 plt.tight_layout()
-save_plot("x_position_comparison_ekf_ext")
+save_plot("x_position_comparison_ekf_and_ekf_ext")
 
 #-------- Y vs t EFK Extended
 plt.figure(figsize=(10, 5))
@@ -238,16 +273,19 @@ plt.figure(figsize=(10, 5))
 plt.plot(t_odom, y_odom, color="blue",
          label="Odometry", linewidth=1.5)
 
-plt.plot(t_ekf_ext, y_ekf_ext, color="green",
+plt.plot(t_ekf, y_ekf, color="green",
          label="EKF", linewidth=1.5)
+
+plt.plot(t_ekf_ext, y_ekf_ext, color="tab:orange",
+         label="EKF Extended", linewidth=1.5)
 
 plt.xlabel("Time [s]")
 plt.ylabel("Y [m]")
-plt.title("Robot Y Position Comparison EKF Extended")
+plt.title("Robot Y Position Comparison - EKF and EKF Extended")
 
 plt.grid(True)
 plt.legend()
 plt.tight_layout()
-save_plot("y_position_comparison_ekf_ext")
+save_plot("y_position_comparison_ekf_and_ekf_ext")
 
 plt.show()
