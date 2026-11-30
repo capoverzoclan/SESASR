@@ -41,6 +41,8 @@ class RobotEKF(Node):
         self._I = np.eye(dim_x)  # identity matrix used for computations
 
         # Known landmarks coordinates (x, y) in map/world frame
+        # gazebo simulation landmarks
+        """
         self.landmarks_map = {
             11: (-1.1, -1.1),
             12: (-1.1,  0.0),
@@ -52,6 +54,20 @@ class RobotEKF(Node):
             32: ( 1.1,  0.0),
             33: ( 1.1,  1.1),
         }
+        """
+        #physical robot run landmarks
+        self.landmarks_map = {
+            0: (4.927, 0.772),
+            1: (3.758, 1.431),
+            2: (1.851, 0.379),
+            4: (1.616, -0.025),
+            6: (2.609, 0.239),
+            7: (3.924, 0.599),
+            10: (1.150, 1.227),
+            11: (3.058, 0.159),
+            14: (4.179, 0.324),
+        }
+        
 
         # Landmark measurement noise covariance Qt = diag(sigma_r^2, sigma_phi^2)
         sigma_r = 0.1
