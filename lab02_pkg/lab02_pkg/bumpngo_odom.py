@@ -47,8 +47,17 @@ class Bumpngo_odom(Node):
         self.state = 'FORWARD'
         self.turn_dir_relative = 0.0
         self.turn_dir_abs = 0.0
-        self.d_enter = 0.30   # start turning below this front distance (m)
-        self.d_exit = 0.40    # stop turning only above this (m), must be > d_enter
+
+        # Gazebo simulation parameters:
+        self.d_enter = 1.0   # start turning below this front distance (m)
+        self.d_exit = 1.5    # stop turning only above this (m), must be > d_enter
+        #######################
+
+        # Real robot parameters:
+        # self.d_enter = 0.30   # start turning below this front distance (m)
+        # self.d_exit = 0.40    # stop turning only above this (m), must be > d_enter
+        #######################
+        
         self.K_w = 5
 
     def listener_callback_scan(self, scan):
@@ -90,7 +99,7 @@ class Bumpngo_odom(Node):
         
             percentile_left=np.percentile(candidate_range_left,20)
             percentile_right=np.percentile(candidate_range_right,20)
-        
+            
             if percentile_left > percentile_right and percentile_left > self.d_exit:
                 self.get_logger().info(f'turning to {i:d}')
                 return np.deg2rad(i)
